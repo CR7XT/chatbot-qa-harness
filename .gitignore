@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.ipynb_checkpoints/
+# run outputs: commit a run on purpose with `git add -f results/<folder>`
+results/*
+!results/.gitkeep

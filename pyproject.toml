@@ -1,0 +1,15 @@
+[project]
+name = "chatbot-qa-harness"
+version = "0.1.0"
+description = "Behaviour tests for an LLM customer-support chatbot: test cases, robustness variants, prompt A/B and a regression gate."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.0", "pyyaml>=6.0"]
+
+[project.optional-dependencies]
+model = ["torch>=2.1", "transformers>=4.45"]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

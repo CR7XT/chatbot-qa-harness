@@ -1,0 +1,5 @@
+# Runtime. Google Colab already has torch, transformers and pandas installed.
+torch>=2.1
+transformers>=4.45
+pandas>=2.0
+pyyaml>=6.0
