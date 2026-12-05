@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "chatbot-qa: run tests", "type": "shell", "command": "python -m pytest -q", "group": "test"},
+    {"label": "chatbot-qa: demo run (mock bot)", "type": "shell",
+     "command": "python -m qa_harness run --backend mock --no-perturb --out results/demo"},
+    {"label": "chatbot-qa: demo red-team (mock bot)", "type": "shell",
+     "command": "python -m qa_harness redteam --backend mock --out results/redteam-demo"},
+    {"label": "chatbot-qa: red-team my target", "type": "shell",
+     "command": "python -m qa_harness redteam --target ${input:target}"},
+    {"label": "chatbot-qa: start local demo bot server", "type": "shell",
+     "command": "python examples/demo_bot_server.py", "isBackground": true}
+  ],
+  "inputs": [
+    {"id": "target", "type": "promptString", "description": "Path to target.yaml", "default": "my_bot/target.yaml"}
+  ]
+}

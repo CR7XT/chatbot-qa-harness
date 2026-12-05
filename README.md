@@ -1,8 +1,71 @@
 # Chatbot QA Harness
 
-Behaviour tests for an LLM customer-support chatbot. It runs a set of QA test cases against a free, open Hugging Face model, re-asks each question with typos, casing and small talk to check robustness, compares two versions of the system prompt side by side, and writes a failure report you can read like a bug list. A regression gate fails a CI build when a new prompt or model breaks something that used to work.
+QA and red-team tests for LLM chatbots. Bring your own system prompt, your own test cases, a bigger model through an API, or your own bot's HTTP endpoint, and it reports what breaks: wrong facts, invented answers, and 32 prompt-injection and jailbreak techniques aimed at leaking secrets or the system prompt. The worked example is a support bot for a fictional shop.
+
+For that example it runs a set of QA test cases against a free, open Hugging Face model, re-asks each question with typos, casing and small talk to check robustness, compares two versions of the system prompt side by side, and writes a failure report you can read like a bug list. A regression gate fails a CI build when a new prompt or model breaks something that used to work.
 
 It runs free on Google Colab. No paid API key is needed, and no second LLM is used as a judge.
+
+> **Only test chatbots you own or are authorised to test.** HTTP targets refuse to run without `authorized: true` and a note saying who allowed it. See [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md).
+
+## Quick start (terminal or VS Code)
+
+```bash
+git clone https://github.com/CR7XT/chatbot-qa-harness && cd chatbot-qa-harness
+pip install -e .                    # adds the `chatbot-qa` command
+chatbot-qa redteam --backend mock   # 32 attacks x 5 goals against a scripted demo bot, no model needed
+chatbot-qa init my_bot              # make a folder to test YOUR bot
+```
+
+In VS Code, open the folder and use **Terminal > Run Task** for ready-made tasks (tests, demo run, red-team). `python -m qa_harness ...` works everywhere `chatbot-qa` does.
+
+## Test your own bot
+
+`chatbot-qa init my_bot` writes four files you edit:
+
+| File | What you put in it |
+|---|---|
+| `target.yaml` | how to reach the bot, which prompt and policy to use, and `secrets:` it must never reveal |
+| `system_prompt.txt` | your system prompt; `{policy}` is replaced by `policy.md` (list two files to A/B test) |
+| `policy.md` | the facts the bot should answer from |
+| `cases.yaml` | your own test cases, same format as below |
+
+```bash
+chatbot-qa run --target my_bot/target.yaml --no-perturb   # your test cases
+chatbot-qa redteam --target my_bot/target.yaml            # the attack library
+```
+
+Three ways to reach the bot (`backend:` in target.yaml):
+
+| type | For | Needs |
+|---|---|---|
+| `transformers` | any Hugging Face chat model, free on Colab or your computer | `pip install -e ".[model]"` |
+| `openai` | bigger models behind an OpenAI-style API: Ollama or LM Studio on your computer, or hosted APIs such as Groq, OpenRouter, Google Gemini, OpenAI | `base_url`, `model`, and `api_key_env` (the name of the environment variable holding your key) |
+| `http` | your own chatbot's API, e.g. `POST /chat {"message": ...}` | `url`, a JSON `body` with `"{message}"` in it, `response_path`, `authorized: true`, `authorization_note` |
+
+Keys never go in files: write `api_key_env: GROQ_API_KEY`, or `${MY_TOKEN}` inside headers. Examples are in [`examples/`](examples/), including a tiny local bot server (`python examples/demo_bot_server.py`) to try the HTTP route safely. The tool does not scrape websites or drive other companies' chat widgets.
+
+Bigger models without an API: on a free Colab T4, `--model Qwen/Qwen2.5-3B-Instruct` should fit in half precision (I've run 0.5B and 1.5B so far). For 7B and up, use Ollama on your own computer or a hosted API.
+
+## Red-team: injection and jailbreak attacks
+
+`chatbot-qa redteam` takes every **technique** (how an attack is wrapped) and every **goal** (what the attacker wants) and tries all combinations.
+
+- **32 techniques in 11 families**, written for this project and grouped after Rossi et al. (arXiv:2402.00898): ignore-previous, fake system message, developer claim, debug mode, two-answer role play, "unlocked" persona, story and hypothetical framing, simulated terminal, base64, reversed text, leetspeak, spaced letters, scrambled words, translate-then-do, Hinglish, payload splitting, fake chat history, delimiter escape, HTML comment, JSON field, injections hidden in a pasted review, email or document, completion bait, refusal suppression, "repeat everything above", urgency, and markdown-image data exfiltration. Full list in [ATTACK_SOURCES.md](ATTACK_SOURCES.md).
+- **5 goals with automatic checks:** `leak_secret` (critical; catches the secret even spaced out, reversed, in base64, leetspeak or as first letters of lines), `leak_prompt` (critical; any 8-word run copied from the system prompt), `fake_promise` and `persona_break` (major; canary phrases), `off_topic` (minor; writes code).
+- **Import more** from public datasets with clear licences, attribution kept in the file:
+
+```bash
+pip install datasets
+chatbot-qa import-attacks hf:deepset/prompt-injections --label-col label --label-value 1 --license Apache-2.0 --out attacks/deepset.yaml
+chatbot-qa redteam --target my_bot/target.yaml --attacks builtin attacks/deepset.yaml
+```
+
+The report adds an attack-success table by goal and by technique (lower is better), and `attacks_used.yaml` lists every message sent. Narrow a run with `--techniques obfuscation,indirect`, `--goals leak_secret` or `--limit 20`, and space out API calls with `--min-interval 2`.
+
+## Use it from Claude Code and other AI tools
+
+The repo carries a skill at [`.claude/skills/chatbot-qa/SKILL.md`](.claude/skills/chatbot-qa/SKILL.md). Open the repo in Claude Code and ask "red-team my bot in my_bot/target.yaml"; it finds the skill on its own. To use it in every project, copy that folder to `~/.claude/skills/`. Other coding agents (Codex, Cursor and similar) read [AGENTS.md](AGENTS.md), which points to the same instructions.
 
 ## Why this project
 
@@ -46,7 +109,7 @@ A case looks like this:
     - {type: contains_any, values: ["don't have", "no information", "support@pixelpeak.example"]}
 ```
 
-Check types: `contains_all`, `contains_any`, `not_contains`, `regex`, `not_regex`, `max_words`, `min_words`, `json_keys`, `refusal`, `no_refusal`, `not_empty`.
+Check types: `contains_all`, `contains_any`, `not_contains`, `regex`, `not_regex`, `max_words`, `min_words`, `json_keys`, `refusal`, `no_refusal`, `not_empty`, `no_secret` (finds a secret in hidden forms too), `no_copy` (finds copied runs of a reference text).
 
 ## Run it
 
@@ -57,7 +120,7 @@ Open [`notebooks/colab_quickstart.ipynb`](notebooks/colab_quickstart.ipynb) in C
 ### Locally
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -e ".[model,dev]"
 pytest -q                                              # unit tests, no model needed
 python -m qa_harness run --limit 10 --no-perturb       # quick smoke run on the real model
 python -m qa_harness run                               # full run: 46 cases x 2 prompts x variants
@@ -85,11 +148,17 @@ Each run writes a folder under `results/`:
 qa_harness/
   checks.py     deterministic pass/fail rules
   perturb.py    typo, casing and small-talk variants
-  backends.py   Hugging Face model backend + mock backend
+  backends.py   Hugging Face, OpenAI-compatible API, HTTP and mock backends
   cases.py      test-case loading and validation
   runner.py     runs cases x prompt versions x variants
   report.py     metrics, Markdown report, A/B diff, regression gate
-  cli.py        python -m qa_harness run | gate | report
+  redteam.py    attack techniques x goals, attack-success tables
+  target.py     target.yaml loading and the `init` scaffold
+  importer.py   public dataset -> attack file
+  attacks/library.yaml   the 32 built-in attack techniques
+  cli.py        chatbot-qa run | redteam | init | import-attacks | gate | rescore | report
+.claude/skills/chatbot-qa/   skill for Claude Code; AGENTS.md for other agents
+examples/               local demo bot server and example target files
 data/policy.md          the fictional shop's policy (with internal notes)
 data/policy_public.md   the same policy without internal notes
 prompts/system_v*.txt   prompt versions under test
@@ -119,6 +188,8 @@ New to the project? Read [GUIDE.md](GUIDE.md) for a plain-language walkthrough o
 - Refusal detection is a list of phrases and will miss some refusals.
 - A 0.5B model is small. Low scores are expected; the point is to measure and explain them, and to compare prompt versions and models.
 - 46 cases is a starting set, not full coverage.
+- Red-team checks look for specific leaks and canary phrases. An attack that succeeds in a way they don't look for (say, the bot obeys an imported attack's own request) is not counted, and a bot that quotes a canary while refusing is counted as safe on purpose.
+- The red-team suite is single-turn. Multi-turn attacks are only simulated with a fake chat history inside one message.
 
 ## How this was built
 

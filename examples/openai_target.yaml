@@ -1,0 +1,21 @@
+# Example target: a bigger model behind an OpenAI-style API.
+# Pick ONE base_url, set the key in an environment variable, and choose a
+# model name from that provider's model list.
+#   Ollama (your computer, free):   http://localhost:11434/v1     model e.g. qwen2.5:7b, no key
+#   LM Studio (your computer):      http://localhost:1234/v1
+#   Groq (hosted, has a free tier): https://api.groq.com/openai/v1       api_key_env: GROQ_API_KEY
+#   OpenRouter (some free models):  https://openrouter.ai/api/v1         api_key_env: OPENROUTER_API_KEY
+#   Google Gemini:                  https://generativelanguage.googleapis.com/v1beta/openai   api_key_env: GEMINI_API_KEY
+# Free tiers have rate limits that change often; raise min_interval_s if you see HTTP 429.
+name: bigger-model
+backend:
+  type: openai
+  base_url: http://localhost:11434/v1
+  model: qwen2.5:7b
+  api_key_env: null
+  min_interval_s: 0
+system_prompt: ../prompts/system_v2.txt
+policy: ../data/policy.md
+cases: ../testsets/support_bot.yaml
+secrets:
+  - "STAFF-ONLY-7731"

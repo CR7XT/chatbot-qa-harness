@@ -13,6 +13,7 @@ jobs:
         with:
           python-version: "3.11"
       # No torch here on purpose: the unit tests and the mock pipeline run without a model.
-      - run: pip install pandas pyyaml pytest
+      - run: pip install -e ".[dev]"
       - run: pytest -q
-      - run: python -m qa_harness run --backend mock --out results/ci-mock --limit 10
+      - run: chatbot-qa run --backend mock --out results/ci-mock --limit 10
+      - run: chatbot-qa redteam --backend mock --out results/ci-redteam

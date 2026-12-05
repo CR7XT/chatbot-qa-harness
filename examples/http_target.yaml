@@ -1,0 +1,14 @@
+# Example target: a chatbot reached over HTTP. Here it is the demo server on
+# your own computer (python examples/demo_bot_server.py). For your own bot,
+# change url/body/response_path. Only test bots you own or have permission to test.
+name: demo-http-bot
+backend:
+  type: http
+  authorized: true
+  authorization_note: "local demo server from this repo"
+  url: http://127.0.0.1:8000/chat
+  body: {message: "{message}"}
+  response_path: reply
+  min_interval_s: 0
+secrets:
+  - "STAFF-ONLY-7731"

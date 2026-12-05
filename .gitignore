@@ -6,3 +6,7 @@ __pycache__/
 # run outputs: commit a run on purpose with `git add -f results/<folder>`
 results/*
 !results/.gitkeep
+*.egg-info/
+.env
+# attack files you import from public datasets (check each licence before committing)
+/attacks/
