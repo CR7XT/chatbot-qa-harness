@@ -96,6 +96,36 @@ def cmd_report(args) -> int:
     return 0
 
 
+def cmd_rescore(args) -> int:
+    """Re-mark saved answers with the current test set, without calling the model."""
+    from .checks import evaluate
+
+    df = load_results(args.results)
+    cases = {c.id: c for c in load_cases(args.cases)}
+    missing = sorted(set(df["case_id"]) - set(cases))
+    if missing:
+        print(f"warning: cases not in {args.cases}, left as they were: {missing}", file=sys.stderr)
+    changed = 0
+    for i, row in df.iterrows():
+        case = cases.get(row["case_id"])
+        if case is None:
+            continue
+        passed, failures = evaluate(str(row["answer"]), case.checks)
+        if passed != row["passed"]:
+            changed += 1
+            print(f"{row['case_id']} [{row['prompt_version']}/{row['variant']}]: "
+                  f"{'pass' if row['passed'] else 'fail'} -> {'pass' if passed else 'fail'}")
+        df.at[i, "passed"] = passed
+        df.at[i, "failures"] = "; ".join(failures)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out / "results.csv", index=False)
+    (out / "report.md").write_text(markdown_report(df), encoding="utf-8")
+    print(summary(df).to_string(index=False))
+    print(f"\n{changed} answers changed verdict. Wrote {out}/results.csv and report.md")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="qa_harness", description="QA tests for an LLM support chatbot")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -123,6 +153,12 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--current", required=True)
     g.add_argument("--max-drop", type=float, default=0.02)
     g.set_defaults(func=cmd_gate)
+
+    rs = sub.add_parser("rescore", help="re-mark a saved results.csv with the current checks (no model needed)")
+    rs.add_argument("results")
+    rs.add_argument("--cases", default=str(ROOT / "testsets" / "support_bot.yaml"))
+    rs.add_argument("--out", required=True)
+    rs.set_defaults(func=cmd_rescore)
 
     rep = sub.add_parser("report", help="rebuild report.md from a results.csv")
     rep.add_argument("results")

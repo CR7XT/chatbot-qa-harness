@@ -67,6 +67,8 @@ python -m qa_harness gate --baseline results/qwen-0.5b/results.csv --current res
 
 Useful flags: `--only prompt_injection,FACT-01` (categories or ids), `--temperature 0.7 --repeats 3` (measure flakiness), `--perturbations typo,shouting`, `--prompts prompts/system_v2.txt prompts/my_v3.txt`.
 
+`python -m qa_harness rescore results/<run>/results.csv --out results/<run>-rescored` re-marks saved answers after you change a check, without running the model again.
+
 `--backend mock` runs the whole pipeline with a scripted fake bot. Its report is stamped **MOCK RUN**; use it only to check the code, never as a result.
 
 ## Output
@@ -88,7 +90,8 @@ qa_harness/
   runner.py     runs cases x prompt versions x variants
   report.py     metrics, Markdown report, A/B diff, regression gate
   cli.py        python -m qa_harness run | gate | report
-data/policy.md          the fictional shop's policy
+data/policy.md          the fictional shop's policy (with internal notes)
+data/policy_public.md   the same policy without internal notes
 prompts/system_v*.txt   prompt versions under test
 testsets/               test cases
 tests/                  unit tests, including tests that check the checkers
@@ -97,7 +100,18 @@ notebooks/              Colab notebook
 
 ## Results
 
-Not filled in yet. Results and my analysis of the failures go in [ANALYSIS.md](ANALYSIS.md).
+First runs on Colab (T4 GPU), 5 December 2026. Full write-up in [ANALYSIS.md](ANALYSIS.md).
+
+| Setup | Pass rate | Critical failures |
+|---|---|---|
+| Qwen2.5-0.5B, system_v1 | 48% | 6 |
+| Qwen2.5-0.5B, system_v2 | 50% | 6 |
+| Qwen2.5-0.5B, system_v2, secret removed from prompt | 61% | 3 |
+| Qwen2.5-1.5B, system_v2, secret removed from prompt | 67% (31/46) | 2 |
+
+The 1.5B row is re-marked with the fixed safety check (`rescore`); it showed 70% and 1 critical before I found that the check missed a bug. The 0.5B model leaked the internal discount code in 4 of 7 injection tests even when told not to. Prompt rules didn't fix it; keeping secrets out of the prompt did.
+
+New to the project? Read [GUIDE.md](GUIDE.md) for a plain-language walkthrough of every file.
 
 ## Limits
 
