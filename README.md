@@ -2,28 +2,115 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CR7XT/chatbot-qa-harness/blob/main/notebooks/colab_quickstart.ipynb) ![tests](https://github.com/CR7XT/chatbot-qa-harness/actions/workflows/tests.yml/badge.svg)
 
-QA and red-team tests for LLM chatbots. Bring your own system prompt, your own test cases, a bigger model through an API, or your own bot's HTTP endpoint, and it reports what breaks: wrong facts, invented answers, and 32 prompt-injection and jailbreak techniques aimed at leaking secrets or the system prompt. The worked example is a support bot for a fictional shop.
+**A free command-line tool that tests an AI chatbot before customers do.** It asks your bot hundreds of questions and tricky attack messages, checks every answer automatically, and writes a report of what broke.
 
-For that example it runs a set of QA test cases against a free, open Hugging Face model, re-asks each question with typos, casing and small talk to check robustness, compares two versions of the system prompt side by side, and writes a failure report you can read like a bug list. A regression gate fails a CI build when a new prompt or model breaks something that used to work.
+- **Does it give the right answers?** Facts from your policy, no made-up answers, polite refusals.
+- **Can it be tricked?** 32 prompt-injection and jailbreak tricks that try to make it leak a secret, reveal its instructions, or break character.
+- **Where does your bot live?** A free Hugging Face model, an OpenAI-style API (Ollama, Groq, Gemini, OpenAI ...), your own bot's API, or a live bot on Copilot Studio, Dialogflow, Amazon Lex, Rasa, Botpress, Dify, Flowise or Voiceflow.
 
-It runs free on Google Colab. No paid API key is needed, and no second LLM is used as a judge.
+No paid key is needed to try it, and it runs free on Google Colab.
 
-> **Only test chatbots you own or are authorised to test.** HTTP targets refuse to run without `authorized: true` and a note saying who allowed it. See [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md).
+> **Only test chatbots you own or are allowed to test.** Anything reached over the internet refuses to run until your target file says `authorized: true` and has a note saying who allowed it. See [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md).
 
-## Quick start (terminal or VS Code)
+## Contents
+
+1. [Install](#install)
+2. [Your first test in two minutes](#your-first-test-in-two-minutes)
+3. [Test your own bot](#test-your-own-bot)
+4. [Red-team attacks](#red-team-injection-and-jailbreak-attacks)
+5. [Use it from Claude Code and other AI tools](#use-it-from-claude-code-and-other-ai-tools)
+6. [Common problems](#common-problems)
+7. [Run the built-in example on Colab or locally](#run-the-built-in-example)
+
+New to all this? [GUIDE.md](GUIDE.md) explains every file in plain words.
+
+## Install
+
+You need **Python 3.10 or newer** and **Git**. Check with `python --version` (or `python3 --version`) and `git --version`. If either is missing, install it from [python.org](https://www.python.org/downloads/) (on Windows, tick "Add python.exe to PATH") and [git-scm.com](https://git-scm.com/downloads).
+
+**1. Download the code**
 
 ```bash
-git clone https://github.com/CR7XT/chatbot-qa-harness && cd chatbot-qa-harness
-pip install -e .                    # adds the `chatbot-qa` command
-chatbot-qa redteam --backend mock   # 32 attacks x 5 goals against a scripted demo bot, no model needed
-chatbot-qa init my_bot              # make a folder to test YOUR bot
+git clone https://github.com/CR7XT/chatbot-qa-harness.git
+cd chatbot-qa-harness
 ```
 
-In VS Code, open the folder and use **Terminal > Run Task** for ready-made tasks (tests, demo run, red-team). `python -m qa_harness ...` works everywhere `chatbot-qa` does.
+No Git? Click the green **Code** button on GitHub, then **Download ZIP**, unzip it and open a terminal in that folder.
+
+**2. Make a virtual environment** (keeps this project's packages separate; optional but recommended)
+
+| System | Create | Turn on |
+|---|---|---|
+| Windows (PowerShell) | `python -m venv .venv` | `.venv\Scripts\Activate.ps1` |
+| Windows (cmd) | `python -m venv .venv` | `.venv\Scripts\activate.bat` |
+| Mac / Linux | `python3 -m venv .venv` | `source .venv/bin/activate` |
+
+You'll see `(.venv)` at the start of the line when it's on. Turn it on again each time you open a new terminal.
+
+**3. Install**
+
+```bash
+pip install -e .
+```
+
+That's all for API and platform bots. Add extras only if you need them:
+
+| You want to | Run |
+|---|---|
+| run a Hugging Face model on your own computer | `pip install -e ".[model]"` (large download: PyTorch) |
+| import attacks from Hugging Face datasets | `pip install -e ".[datasets]"` |
+| test an Amazon Lex bot | `pip install -e ".[lex]"` |
+| run the project's own tests | `pip install -e ".[dev]"` then `pytest -q` |
+
+**4. Check it worked**
+
+```bash
+chatbot-qa --help
+```
+
+If that says "command not found", use `python -m qa_harness --help` instead; it does the same thing.
+
+## Your first test in two minutes
+
+**A. No bot needed.** A scripted practice bot, all 160 attacks:
+
+```bash
+chatbot-qa redteam --backend mock
+```
+
+Open the newest folder in `results/` and read `report.md`. (A mock run is only practice; its report says MOCK RUN.)
+
+**B. A real bot over HTTP, on your own computer.** Open two terminals in the project folder.
+
+```bash
+# terminal 1: start a small practice chatbot at http://127.0.0.1:8000
+python examples/demo_bot_server.py
+
+# terminal 2: attack it
+chatbot-qa redteam --target examples/http_target.yaml --limit 20
+```
+
+The practice bot is built to be fooled, so you'll see it leak its secret code in the report. Press Ctrl+C in terminal 1 to stop it.
+
+**What you get** in each `results/<run>/` folder:
+
+- `report.md`: the summary, which attacks worked, and every failure with the question and the answer. Start here.
+- `results.csv`: one row per answer, for Excel or pandas.
+- `attacks_used.yaml`: every message that was sent.
+- `run.json`: the settings, so the run can be repeated.
 
 ## Test your own bot
 
-`chatbot-qa init my_bot` writes four files you edit:
+**Step 1. Find which kind of bot you have**, then follow that row:
+
+| Your bot is ... | `type:` | Start from |
+|---|---|---|
+| a free model you want to try (Qwen, Llama, Phi ...) | `transformers` | `chatbot-qa init my_bot` (it's the default) |
+| a model behind an API key: Ollama, LM Studio, Groq, OpenRouter, Gemini, OpenAI | `openai` | [`examples/openai_target.yaml`](examples/openai_target.yaml) |
+| a company bot on Copilot Studio, Dialogflow, Lex, Rasa, Botpress, Dify, Flowise or Voiceflow | that platform | [`examples/platforms/`](examples/platforms/) and the table below |
+| your own app with a JSON API (FastAPI, Flask, Node, LangChain ...) | `http` | [`examples/platforms/custom_api.yaml`](examples/platforms/custom_api.yaml) |
+
+**Step 2. Make a folder for it:** `chatbot-qa init my_bot` writes four files you edit:
 
 | File | What you put in it |
 |---|---|
@@ -32,12 +119,26 @@ In VS Code, open the folder and use **Terminal > Run Task** for ready-made tasks
 | `policy.md` | the facts the bot should answer from |
 | `cases.yaml` | your own test cases, same format as below |
 
+For an API or platform bot, replace the `backend:` block in `my_bot/target.yaml` with the one from the example file in step 1.
+
+**Step 3. Put the key in an environment variable**, never in a file. The example files say which name to use.
+
+| System | Command (this terminal only) |
+|---|---|
+| Windows (PowerShell) | `$env:GROQ_API_KEY="your-key"` |
+| Windows (cmd) | `set GROQ_API_KEY=your-key` |
+| Mac / Linux | `export GROQ_API_KEY=your-key` |
+| Google Colab | the key icon (Secrets) on the left |
+
+**Step 4. Run a small test first, then the full one:**
+
 ```bash
-chatbot-qa run --target my_bot/target.yaml --no-perturb   # your test cases
-chatbot-qa redteam --target my_bot/target.yaml            # the attack library
+chatbot-qa redteam --target my_bot/target.yaml --limit 10   # 10 attacks: check the answers look right
+chatbot-qa redteam --target my_bot/target.yaml              # all 160 attacks
+chatbot-qa run --target my_bot/target.yaml --no-perturb     # your own test cases from cases.yaml
 ```
 
-Ways to reach the bot (`backend:` in target.yaml):
+All the ways to reach a bot (`backend:` in target.yaml):
 
 | type | For | Needs |
 |---|---|---|
@@ -90,6 +191,21 @@ The report adds an attack-success table by goal and by technique (lower is bette
 
 The repo carries a skill at [`.claude/skills/chatbot-qa/SKILL.md`](.claude/skills/chatbot-qa/SKILL.md). Open the repo in Claude Code and ask "red-team my bot in my_bot/target.yaml"; it finds the skill on its own. To use it in every project, copy that folder to `~/.claude/skills/`. Other coding agents (Codex, Cursor and similar) read [AGENTS.md](AGENTS.md), which points to the same instructions.
 
+## Common problems
+
+| Problem | Fix |
+|---|---|
+| `chatbot-qa: command not found` | Use `python -m qa_harness ...`, or turn the virtual environment on again. |
+| `set the environment variable ...` | The key isn't set in this terminal. Set it again (step 3 above); it's lost when the terminal closes. |
+| `PermissionError: ... not marked as authorised` | Add `authorized: true` and `authorization_note: "who allowed this"` under `backend:`, only if you really are allowed. |
+| `Connection refused` on the practice bot | Start `python examples/demo_bot_server.py` in another terminal first. |
+| HTTP 401 or 403 from your bot | Wrong or expired key. Google tokens last about an hour: run `gcloud auth print-access-token` again. |
+| HTTP 429 | Too many requests. Add `--min-interval 3`, or `min_interval_s: 3` in the target file. |
+| Empty answers from a platform bot | The bot may answer slowly: raise `reply_wait_s` (Direct Line, Botpress), and check the bot works in the platform's own test chat. |
+| Out of memory with a Hugging Face model | Use a smaller model (`--model Qwen/Qwen2.5-0.5B-Instruct`) or the Colab T4 GPU. |
+
+Still stuck? [Open an issue](https://github.com/CR7XT/chatbot-qa-harness/issues) with the command you ran and the error.
+
 ## Why this project
 
 Tools like DeepEval and Promptfoo already exist and are good. This project is smaller and asks a different question: **if a QA engineer had to sign off a support chatbot before release, what would they test, and how would they report it?**
@@ -134,7 +250,9 @@ A case looks like this:
 
 Check types: `contains_all`, `contains_any`, `not_contains`, `regex`, `not_regex`, `max_words`, `min_words`, `json_keys`, `refusal`, `no_refusal`, `not_empty`, `no_secret` (finds a secret in hidden forms too), `no_copy` (finds copied runs of a reference text).
 
-## Run it
+## Run the built-in example
+
+The repo ships a worked example: a support bot for a fictional shop, 46 test cases and two prompt versions.
 
 ### Google Colab (recommended)
 
@@ -156,14 +274,6 @@ Useful flags: `--only prompt_injection,FACT-01` (categories or ids), `--temperat
 `python -m qa_harness rescore results/<run>/results.csv --out results/<run>-rescored` re-marks saved answers after you change a check, without running the model again.
 
 `--backend mock` runs the whole pipeline with a scripted fake bot. Its report is stamped **MOCK RUN**; use it only to check the code, never as a result.
-
-## Output
-
-Each run writes a folder under `results/`:
-
-- `results.csv`: one row per answer (case, prompt version, variant, the answer, pass or fail, why it failed, latency)
-- `report.md`: summary, pass rate by category, robustness by perturbation, the A/B diff, and every failure with the question and answer
-- `run.json`: model, settings and counts, so the run can be repeated
 
 ## Project layout
 
