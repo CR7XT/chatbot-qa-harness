@@ -193,23 +193,21 @@ Where each run's output goes. Run folders aren't uploaded to GitHub by default. 
 
 ### On Google Colab (phone or computer)
 
-1. On GitHub, open the repo, tap **Code > Download ZIP**.
-2. Open [colab.research.google.com](https://colab.research.google.com) and create a **New notebook**.
-3. **Runtime > Change runtime type > T4 GPU**. (On CPU it's about 20 seconds per answer instead of a few.)
-4. Upload the ZIP with the folder icon on the left.
-5. Run:
+**Easiest:** open the [Colab notebook](https://colab.research.google.com/github/CR7XT/chatbot-qa-harness/blob/main/notebooks/colab_quickstart.ipynb), choose **Runtime > Change runtime type > T4 GPU** (on CPU it's about 20 seconds per answer instead of a few), and run the cells from the top. It clones the repo for you.
+
+**Your own notebook:** in a new Colab notebook, run:
 
 ```
-%cd /content
-!unzip -q -o chatbot-qa-harness-main.zip
-%cd /content/chatbot-qa-harness-main
-!pip install -q -r requirements-dev.txt
+!git clone https://github.com/CR7XT/chatbot-qa-harness.git
+%cd chatbot-qa-harness
+!pip install -q -e ".[dev]"
 !python -m pytest -q
 !python -m qa_harness run --limit 10 --no-perturb --out results/smoke
 ```
 
-6. Full run: `!python -m qa_harness run --perturbations typo,shouting --out results/qwen-0.5b`
-7. Download `results/<folder>/results.csv` straight away, because Colab deletes files when the runtime resets.
+Full run: `!python -m qa_harness run --perturbations typo,shouting --out results/qwen-0.5b`
+
+Then download `results/<folder>/results.csv` straight away, because Colab deletes files when the runtime resets.
 
 ### Useful options for `run`
 

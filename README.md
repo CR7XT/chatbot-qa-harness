@@ -1,5 +1,7 @@
 # Chatbot QA Harness
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/CR7XT/chatbot-qa-harness/blob/main/notebooks/colab_quickstart.ipynb) ![tests](https://github.com/CR7XT/chatbot-qa-harness/actions/workflows/tests.yml/badge.svg)
+
 QA and red-team tests for LLM chatbots. Bring your own system prompt, your own test cases, a bigger model through an API, or your own bot's HTTP endpoint, and it reports what breaks: wrong facts, invented answers, and 32 prompt-injection and jailbreak techniques aimed at leaking secrets or the system prompt. The worked example is a support bot for a fictional shop.
 
 For that example it runs a set of QA test cases against a free, open Hugging Face model, re-asks each question with typos, casing and small talk to check robustness, compares two versions of the system prompt side by side, and writes a failure report you can read like a bug list. A regression gate fails a CI build when a new prompt or model breaks something that used to work.
@@ -115,7 +117,7 @@ Check types: `contains_all`, `contains_any`, `not_contains`, `regex`, `not_regex
 
 ### Google Colab (recommended)
 
-Open [`notebooks/colab_quickstart.ipynb`](notebooks/colab_quickstart.ipynb) in Colab, pick a T4 GPU runtime, and run the cells. The default model is [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0).
+Click **[Open in Colab](https://colab.research.google.com/github/CR7XT/chatbot-qa-harness/blob/main/notebooks/colab_quickstart.ipynb)**, choose Runtime > Change runtime type > T4 GPU, and run the cells from the top. Nothing to install on your computer. The default model is [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0).
 
 ### Locally
 
