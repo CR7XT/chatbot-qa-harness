@@ -1,0 +1,14 @@
+# Any other bot with a JSON API (your own backend, a LangChain/LangServe app,
+# a FastAPI service ...). Fill in the request and where the reply is.
+# Only test bots you own or have written permission to test.
+name: my-custom-bot
+backend:
+  type: http
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  url: https://staging.your-company.example/api/chat
+  headers: {Authorization: "Bearer ${BOT_TOKEN}"}
+  body: {message: "{message}", session_id: "{session_id}"}   # {session_id} = new id per test
+  response_path: reply             # dots for nesting: data.answer, *.text for a list
+  min_interval_s: 1
+secrets: ["DEMO-SECRET-4821"]

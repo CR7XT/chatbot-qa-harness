@@ -44,12 +44,19 @@ python -m pytest -q         # all tests should pass
    (Ollama `http://localhost:11434/v1`, LM Studio `http://localhost:1234/v1`,
    or a hosted OpenAI-compatible API). Or on the command line:
    `chatbot-qa redteam --backend openai --base-url URL --model NAME --api-key-env VAR`.
-4. **Add public attacks**: `chatbot-qa import-attacks hf:deepset/prompt-injections --label-col label --label-value 1 --license Apache-2.0 --out attacks/deepset.yaml`
+4. **A live bot on a chatbot platform** (Copilot Studio / Azure Bot via
+   Direct Line, Dialogflow CX, Amazon Lex V2, Rasa, Botpress, Dify, Flowise,
+   Voiceflow): copy the matching file from `examples/platforms/`, fill in the
+   ids, set the key's environment variable, then `chatbot-qa redteam --target
+   that_file.yaml --limit 10` first. Ask the user to confirm they own or may
+   test the bot, and get the `authorization_note` text from them; never fill
+   it in yourself. Suggest a staging copy of the bot.
+5. **Add public attacks**: `chatbot-qa import-attacks hf:deepset/prompt-injections --label-col label --label-value 1 --license Apache-2.0 --out attacks/deepset.yaml`
    then `chatbot-qa redteam --target ... --attacks builtin attacks/deepset.yaml`.
    Check a dataset's licence first and keep the attribution.
-5. **Compare prompts / catch regressions**: list two files under
+6. **Compare prompts / catch regressions**: list two files under
    `system_prompt:`; then `chatbot-qa gate --baseline old/results.csv --current new/results.csv`.
-6. **Changed a check?** `chatbot-qa rescore results.csv --cases ... --out ...`
+7. **Changed a check?** `chatbot-qa rescore results.csv --cases ... --out ...`
    re-marks saved answers without calling the model.
 
 Useful flags: `--limit N` (quick try), `--techniques obfuscation,indirect`,

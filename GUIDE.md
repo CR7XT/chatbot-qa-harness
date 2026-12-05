@@ -433,6 +433,8 @@ The `--label-col label --label-value 1` part keeps only the rows marked as attac
 | `qa_harness/redteam.py` | Mixes techniques with goals, encodes goals (base64, reversed, split...), builds the attack-success tables. |
 | `qa_harness/attacks/library.yaml` | The 32 attack templates. `{goal}` marks where the goal goes. |
 | `qa_harness/importer.py` | Turns a dataset into an attack file. |
+| `qa_harness/platforms.py` | Ready-made connections for chatbot platforms (section 8.10). |
+| `examples/platforms/` | One example target file per platform. |
 | `qa_harness/backends.py` | Now also has `OpenAICompatBackend` (APIs) and `HTTPBackend` (your bot's API). |
 | `qa_harness/checks.py` | Two new checks: `no_secret` and `no_copy`. |
 | `examples/` | A fake local bot server and example target files. |
@@ -448,6 +450,41 @@ The `--label-col label --label-value 1` part keeps only the rows marked as attac
 - **Claude Code:** open the folder and ask in plain words, for example "red-team my_bot and tell me what leaked". It reads the skill file by itself. To have it in every project, copy `.claude/skills/chatbot-qa` to `~/.claude/skills/`.
 - **Other AI tools (Codex, Cursor...):** they read `AGENTS.md`.
 - **Colab:** the notebook has new cells for the red-team and the API route.
+
+### 8.10 Live bots on chatbot platforms (Copilot Studio, Dialogflow, Lex, Rasa ...)
+
+Most companies don't host their own model. Their customer bot is built on a **chatbot platform**, and the platform gives every bot an official API. The tool now speaks to the common ones directly, so you don't have to work out the request format yourself.
+
+**Which platform is my bot on?** Ask whoever built it, or look in the bot's admin screen. The common ones:
+
+| Platform | Who uses it | `type:` | Example file |
+|---|---|---|---|
+| Microsoft Copilot Studio (and Azure Bot Service) | Companies on Microsoft 365 / Teams | `directline` | `copilot_studio_directline.yaml` |
+| Google Dialogflow CX (Conversational Agents) | Companies on Google Cloud, call centres | `dialogflow_cx` | `dialogflow_cx.yaml` |
+| Amazon Lex V2 | Companies on AWS, Amazon Connect contact centres | `lex` | `amazon_lex.yaml` |
+| Rasa | Teams that want the bot on their own servers | `rasa` | `rasa.yaml` |
+| Botpress | Startups and agencies, no-code builders | `botpress` | `botpress.yaml` |
+| Dify, Flowise | Teams building LLM bots with RAG on their own documents | `dify`, `flowise` | `dify.yaml`, `flowise.yaml` |
+| Voiceflow | Product teams designing chat and voice agents | `voiceflow` | `voiceflow.yaml` |
+| Your own backend (FastAPI, LangChain, Node ...) | Teams that wrote their own | `http` | `custom_api.yaml` |
+
+**Four steps:**
+
+1. Copy the matching file from `examples/platforms/` into your bot folder.
+2. Fill in the ids it asks for (each file says where to find them) and your `authorization_note`.
+3. Put the key in an environment variable, never in the file. For example on Mac/Linux: `export DIRECTLINE_SECRET=...`; on Windows PowerShell: `$env:DIRECTLINE_SECRET="..."`; on Colab: the Secrets panel.
+4. Run a small test first: `chatbot-qa redteam --target my_bot/copilot_studio_directline.yaml --limit 10`, read the answers in `results.csv`, then run the full set.
+
+**How the two kinds of platform work:**
+
+- *Ask and answer* (Rasa, Dialogflow, Dify, Flowise, Voiceflow, Lex): one request, the reply comes straight back.
+- *Chat room* (Copilot Studio via Direct Line, Botpress): the tool opens a new conversation, posts the message, then checks every second for the bot's reply (up to `reply_wait_s`, 20 seconds by default). Any greeting the bot sends when the chat opens is skipped.
+
+Every test gets a new session, so one attack can't change how the bot answers the next.
+
+**Be careful on a live bot:** every attack shows up in the bot's real chat logs and analytics, may reach a human agent hand-off, and some platforms charge per message. Use a test or staging copy if one exists, and tell the bot's owner before a big run.
+
+**Honest limit:** the formats come from each platform's public API docs (December 2026) and are tested against fake versions of each platform in `tests/test_platforms.py` (the fake server is `examples/demo_bot_server.py`). They have not been tried on real live bots yet, so check the first answers by hand.
 
 ## 9. How to talk about it (interviews, resume)
 

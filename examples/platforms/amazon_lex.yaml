@@ -1,0 +1,13 @@
+# Amazon Lex V2 bot. Needs:  pip install boto3   and AWS credentials
+# (aws configure, or AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY env vars).
+# Only test bots you own or have written permission to test.
+name: my-lex-bot
+backend:
+  type: lex
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  bot_id: ABCDEFGHIJ
+  bot_alias_id: TSTALIASID
+  locale: en_US
+  region: us-east-1
+secrets: ["DEMO-SECRET-4821"]

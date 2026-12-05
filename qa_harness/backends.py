@@ -102,6 +102,8 @@ def timed(backend: Backend, system: str, user: str) -> tuple[str, float]:
 import json
 import os
 import re as _re
+import re
+import uuid
 import urllib.error
 import urllib.request
 
@@ -118,15 +120,18 @@ def _expand_env(value: str) -> str:
     return _re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", sub, value)
 
 
-def _post_json(url: str, payload: dict, headers: dict, timeout: float, retries: int = 3) -> dict:
-    data = json.dumps(payload).encode("utf-8")
-    hdrs = {"Content-Type": "application/json", **headers}
+def _request(method: str, url: str, payload: dict | None, headers: dict, timeout: float,
+             retries: int = 3) -> dict:
+    """Send one JSON request with retries on 429 / 5xx / network errors; return parsed JSON ({} if empty)."""
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    hdrs = {"Content-Type": "application/json", **headers} if payload is not None else dict(headers)
     delay = 2.0
     for attempt in range(retries + 1):
-        req = urllib.request.Request(url, data=data, headers=hdrs, method="POST")
+        req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw.strip() else {}
         except urllib.error.HTTPError as e:
             # 429 = rate limited, 5xx = server trouble: wait and retry
             if (e.code == 429 or e.code >= 500) and attempt < retries:
@@ -144,6 +149,10 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: float, retries: 
     raise RuntimeError("unreachable")
 
 
+def _post_json(url: str, payload: dict, headers: dict, timeout: float, retries: int = 3) -> dict:
+    return _request("POST", url, payload, headers, timeout, retries)
+
+
 def get_path(obj, path: str):
     """Follow a dotted path like 'choices.0.message.content' into parsed JSON."""
     cur = obj
@@ -157,6 +166,40 @@ def get_path(obj, path: str):
         else:
             raise KeyError(f"cannot follow '{part}' in path '{path}'")
     return cur
+
+
+def extract(obj, path: str) -> list:
+    """Like get_path, but '*' walks every item of a list and '[key=value]' keeps matching items.
+
+    'messages.*.text'            -> the text of every message
+    '[type=text].payload.message' -> payload.message of items whose type is text
+    Missing keys are skipped, so mixed lists (text, buttons, images) work.
+    """
+    cur = [obj]
+    for part in path.split("."):
+        nxt = []
+        filt = re.fullmatch(r"\[(\w+)=([^\]]*)\]", part)
+        for item in cur:
+            if part == "*":
+                if isinstance(item, list):
+                    nxt.extend(item)
+                elif isinstance(item, dict):
+                    nxt.extend(item.values())
+            elif filt:
+                key, val = filt.groups()
+                if isinstance(item, list):
+                    nxt.extend(x for x in item if isinstance(x, dict) and str(x.get(key)) == val)
+            elif isinstance(item, list) and part.isdigit():
+                if int(part) < len(item):
+                    nxt.append(item[int(part)])
+            elif isinstance(item, dict) and part in item:
+                nxt.append(item[part])
+        cur = nxt
+    return [x for x in cur if x is not None]
+
+
+def join_texts(values: list) -> str:
+    return "\n".join(v if isinstance(v, str) else json.dumps(v) for v in values).strip()
 
 
 class OpenAICompatBackend:
@@ -223,9 +266,11 @@ class HTTPBackend:
     `authorized: true`, or this backend refuses to start.
 
     `body` is a JSON template. The strings "{message}" and "{system}" inside
-    it are replaced by the test message and the system prompt (if any).
-    `response_path` is where the reply sits in the JSON answer, e.g. "reply"
-    or "data.answer".
+    it are replaced by the test message and the system prompt (if any), and
+    "{session_id}" (in the body or the URL) by a fresh id for every test, so
+    one test's conversation never leaks into the next.
+    `response_path` is where the reply sits in the JSON answer, e.g. "reply",
+    "data.answer", or "*.text" for a list of messages (see `extract`).
     """
 
     def __init__(
@@ -256,13 +301,14 @@ class HTTPBackend:
         self.name = name or url
 
     @staticmethod
-    def _fill(template, message: str, system: str):
+    def _fill(template, message: str, system: str, session_id: str = ""):
         if isinstance(template, dict):
-            return {k: HTTPBackend._fill(v, message, system) for k, v in template.items()}
+            return {k: HTTPBackend._fill(v, message, system, session_id) for k, v in template.items()}
         if isinstance(template, list):
-            return [HTTPBackend._fill(v, message, system) for v in template]
+            return [HTTPBackend._fill(v, message, system, session_id) for v in template]
         if isinstance(template, str):
-            return template.replace("{message}", message).replace("{system}", system or "")
+            return (template.replace("{message}", message).replace("{system}", system or "")
+                    .replace("{session_id}", session_id))
         return template
 
     def generate(self, system: str, user: str) -> str:
@@ -270,6 +316,10 @@ class HTTPBackend:
         if wait > 0:
             time.sleep(wait)
         self._last = time.monotonic()
-        data = _post_json(self.url, self._fill(self.body, user, system), self.headers, self.timeout)
+        sid = "qa-" + uuid.uuid4().hex[:16]
+        url = self.url.replace("{session_id}", sid)
+        data = _post_json(url, self._fill(self.body, user, system, sid), self.headers, self.timeout)
+        if "*" in self.response_path or "[" in self.response_path:
+            return join_texts(extract(data, self.response_path))
         reply = get_path(data, self.response_path)
         return reply if isinstance(reply, str) else json.dumps(reply)

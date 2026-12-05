@@ -6,9 +6,10 @@ Full instructions for using it are in `.claude/skills/chatbot-qa/SKILL.md`
 
 - Install: `pip install -e .` (add `".[model]"` for local Hugging Face models).
 - Test: `python -m pytest -q` must pass before any commit.
-- Only test bots the user owns or is authorised to test; HTTP targets need
+- Only test bots the user owns or is authorised to test; HTTP and platform
+  targets (`examples/platforms/*.yaml`) need
   `authorized: true` and an `authorization_note` that the user supplies.
 - Keys go in environment variables, never in files.
 - Code layout: `qa_harness/` (checks, backends, runner, report, redteam,
-  target, importer, cli), `qa_harness/attacks/library.yaml` (built-in attacks),
-  `testsets/` (cases), `examples/` (local demo server and target files).
+  target, importer, platforms, cli), `qa_harness/attacks/library.yaml` (built-in attacks),
+  `testsets/` (cases), `examples/` (local demo server, target files, `platforms/` presets).

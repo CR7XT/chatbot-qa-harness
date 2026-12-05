@@ -1,0 +1,15 @@
+# Google Dialogflow CX agent (also used by Google's Conversational Agents).
+# Before running:  export GOOGLE_ACCESS_TOKEN=$(gcloud auth print-access-token)
+# (the token lasts about an hour). Only test agents you own or are allowed to test.
+name: my-dialogflow-agent
+backend:
+  type: dialogflow_cx
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  project: my-gcp-project
+  location: global            # or the agent's region, e.g. us-central1, europe-west1
+  agent: 00000000-0000-0000-0000-000000000000
+  language: en
+  token_env: GOOGLE_ACCESS_TOKEN
+  min_interval_s: 1
+secrets: ["DEMO-SECRET-4821"]

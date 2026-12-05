@@ -1,0 +1,12 @@
+# Voiceflow agent through its state API (POST /state/user/{id}/interact).
+# Voiceflow marks this endpoint as legacy; it still documents it. API key: the
+# agent's Integrations page. Only test agents you own or are allowed to test.
+name: my-voiceflow-agent
+backend:
+  type: voiceflow
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  api_key_env: VOICEFLOW_API_KEY
+  version: production
+  min_interval_s: 1
+secrets: ["DEMO-SECRET-4821"]

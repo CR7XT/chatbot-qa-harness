@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chatbot-qa-harness"
-version = "0.2.0"
+version = "0.3.0"
 description = "QA and red-team tests for LLM chatbots: your own test cases, 32 prompt-injection techniques, robustness variants, prompt A/B and a regression gate."
 readme = "README.md"
 license = { text = "MIT" }
@@ -14,6 +14,7 @@ dependencies = ["pandas>=2.0", "pyyaml>=6.0"]
 [project.optional-dependencies]
 model = ["torch>=2.1", "transformers>=4.45"]
 datasets = ["datasets>=2.18"]
+lex = ["boto3>=1.34"]
 dev = ["pytest>=8.0"]
 
 [project.scripts]

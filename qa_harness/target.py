@@ -2,7 +2,7 @@
 
     name: my-shop-bot
     backend:                 # how to reach the bot (see below)
-      type: transformers     # transformers | openai | http | mock
+      type: transformers     # transformers | openai | http | mock | a platform (below)
       model: Qwen/Qwen2.5-0.5B-Instruct
     system_prompt: system_prompt.txt   # or a list of files to A/B test
     policy: policy.md                  # fills {policy} in the system prompt
@@ -11,6 +11,8 @@
 
 Backend types:
     transformers: model, max_new_tokens, temperature           (free, local / Colab)
+    rasa, dialogflow_cx, dify, flowise, voiceflow, directline (Copilot Studio / Azure Bot),
+    botpress, lex: live bots on those platforms; see qa_harness/platforms.py and examples/platforms/
     openai:       base_url, model, api_key_env, temperature, max_tokens, min_interval_s
     http:         url, body, response_path, headers, authorized, authorization_note,
                   min_interval_s                                (your own bot's API)
@@ -47,9 +49,12 @@ def load_target(path: str | Path) -> Target:
     base = path.parent
     backend = dict(cfg.get("backend") or {"type": "transformers"})
     btype = backend.get("type", "transformers")
-    if btype not in ("transformers", "openai", "http", "mock"):
-        raise ValueError(f"{path}: backend.type must be transformers, openai, http or mock (got {btype!r})")
-    if btype == "http":
+    from .platforms import PLATFORMS
+
+    known = ("transformers", "openai", "http", "mock") + PLATFORMS
+    if btype not in known:
+        raise ValueError(f"{path}: backend.type must be one of {', '.join(known)} (got {btype!r})")
+    if btype == "http" or btype in PLATFORMS:
         if backend.get("authorized") is not True:
             raise PermissionError(
                 f"{path}: HTTP targets must set `authorized: true`. Only test chatbots you own "
@@ -115,6 +120,10 @@ def make_backend(cfg: dict, mock_responder=None):
             authorized=cfg.get("authorized") is True, timeout=float(cfg.get("timeout", 60)),
             min_interval_s=float(cfg.get("min_interval_s", 1.0)), name=cfg.get("name"),
         )
+    from .platforms import PLATFORMS, make_platform_backend
+
+    if kind in PLATFORMS:
+        return make_platform_backend(cfg)
     raise ValueError(f"unknown backend type {kind!r}")
 
 
@@ -142,7 +151,11 @@ backend:
 #   api_key_env: null                       # e.g. GROQ_API_KEY for a hosted API
 #   min_interval_s: 2                       # wait between calls (free-tier limits)
 
-# --- Option 3: your own chatbot's HTTP API (a bot you own or are allowed to test)
+# --- Option 3: a live bot on a chatbot platform (rasa, dialogflow_cx, directline for
+# Copilot Studio / Azure Bot, lex, botpress, dify, flowise, voiceflow). Copy the
+# matching file from examples/platforms/ into this backend block.
+
+# --- Option 4: your own chatbot's HTTP API (a bot you own or are allowed to test)
 # backend:
 #   type: http
 #   authorized: true

@@ -1,0 +1,12 @@
+# Flowise chatflow. Chatflow id: the chatflow's "API Endpoint" panel.
+# Only test flows you own or have written permission to test.
+name: my-flowise-flow
+backend:
+  type: flowise
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  base_url: http://localhost:3000
+  chatflow_id: your-chatflow-id
+  # api_key_env: FLOWISE_API_KEY        # if the flow is protected
+  min_interval_s: 1
+secrets: ["DEMO-SECRET-4821"]

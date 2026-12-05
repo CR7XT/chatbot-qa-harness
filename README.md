@@ -37,13 +37,34 @@ chatbot-qa run --target my_bot/target.yaml --no-perturb   # your test cases
 chatbot-qa redteam --target my_bot/target.yaml            # the attack library
 ```
 
-Three ways to reach the bot (`backend:` in target.yaml):
+Ways to reach the bot (`backend:` in target.yaml):
 
 | type | For | Needs |
 |---|---|---|
 | `transformers` | any Hugging Face chat model, free on Colab or your computer | `pip install -e ".[model]"` |
 | `openai` | bigger models behind an OpenAI-style API: Ollama or LM Studio on your computer, or hosted APIs such as Groq, OpenRouter, Google Gemini, OpenAI | `base_url`, `model`, and `api_key_env` (the name of the environment variable holding your key) |
 | `http` | your own chatbot's API, e.g. `POST /chat {"message": ...}` | `url`, a JSON `body` with `"{message}"` in it, `response_path`, `authorized: true`, `authorization_note` |
+
+### A live bot on a chatbot platform
+
+Most company bots don't run on a model you host yourself; they run on a chatbot platform. These connections use each platform's own official API, the same one its web widget or SDK uses. Copy the matching file from [`examples/platforms/`](examples/platforms/), fill in your bot's ids, put the key in an environment variable, and run `chatbot-qa redteam --target that_file.yaml`.
+
+| Platform | `type:` | What you need |
+|---|---|---|
+| Microsoft Copilot Studio, Azure Bot Service | `directline` | Direct Line secret (Copilot Studio: Settings > Security > Web channel security) |
+| Google Dialogflow CX / Conversational Agents | `dialogflow_cx` | project, location, agent id, and `GOOGLE_ACCESS_TOKEN=$(gcloud auth print-access-token)` |
+| Amazon Lex V2 | `lex` | bot id, alias id, region, AWS credentials, `pip install boto3` |
+| Rasa (open source or Pro) | `rasa` | server URL with the REST channel turned on |
+| Botpress Cloud | `botpress` | webhook id of the Chat integration |
+| Dify | `dify` | app API key (cloud or self-hosted) |
+| Flowise | `flowise` | server URL and chatflow id |
+| Voiceflow | `voiceflow` | API key (uses the state API, which Voiceflow marks as legacy) |
+| Anything else with a JSON API (your own backend, LangServe, FastAPI ...) | `http` | see [`custom_api.yaml`](examples/platforms/custom_api.yaml) |
+| Anything OpenAI-compatible (Ollama, LM Studio, Groq, OpenRouter, Gemini, OpenAI ...) | `openai` | see the table above |
+
+Every platform target needs `authorized: true` and an `authorization_note`, like `http`. Each test gets a fresh session or conversation, so one attack can't leak into the next. Point these at a test or staging copy of the bot when you can: red-team messages land in the bot's real logs and analytics, and some platforms bill per message.
+
+Honest limit: the request and reply shapes come from each platform's public API docs (read December 2026) and are tested against local mock servers in `tests/test_platforms.py`, not against live bots. Check the first few answers by hand, and open an issue if a platform answers differently.
 
 Keys never go in files: write `api_key_env: GROQ_API_KEY`, or `${MY_TOKEN}` inside headers. Examples are in [`examples/`](examples/), including a tiny local bot server (`python examples/demo_bot_server.py`) to try the HTTP route safely. The tool does not scrape websites or drive other companies' chat widgets.
 

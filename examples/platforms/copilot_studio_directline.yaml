@@ -1,0 +1,14 @@
+# Microsoft Copilot Studio agent, or any Azure Bot Service bot, through Direct Line 3.0.
+# Secret: Copilot Studio > Settings > Security > Web channel security (or the Azure
+# bot's Direct Line channel). Put it in an environment variable, never in this file.
+# Only test bots you own or have written permission to test.
+name: my-copilot-agent
+backend:
+  type: directline
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  secret_env: DIRECTLINE_SECRET
+  base_url: https://directline.botframework.com   # regional bots: europe. or india. in front
+  reply_wait_s: 20
+  min_interval_s: 1
+secrets: ["DEMO-SECRET-4821"]

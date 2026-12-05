@@ -1,0 +1,12 @@
+# Rasa (open source or Rasa Pro) through its REST channel.
+# Turn the channel on in credentials.yml:   rest:
+# Only test bots you own or have written permission to test.
+name: my-rasa-bot
+backend:
+  type: rasa
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  base_url: http://localhost:5005        # your Rasa server
+  # token_env: RASA_TOKEN                # if the server was started with --auth-token
+  min_interval_s: 0.5
+secrets: ["DEMO-SECRET-4821"]

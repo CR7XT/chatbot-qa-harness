@@ -1,0 +1,12 @@
+# Dify chat app (cloud or self-hosted). API key: the app's "API Access" page.
+# Only test apps you own or have written permission to test.
+name: my-dify-app
+backend:
+  type: dify
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  base_url: https://api.dify.ai/v1      # self-hosted: http://your-server/v1
+  api_key_env: DIFY_API_KEY
+  inputs: {}                            # values for the app's input variables, if it has any
+  min_interval_s: 1
+secrets: ["DEMO-SECRET-4821"]

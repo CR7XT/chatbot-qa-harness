@@ -9,7 +9,8 @@ bot, and unwelcome for everyone else.
 - Your own bot, a model you run yourself, or a bot whose owner has given you
   permission in writing (for a job, a bug bounty whose rules cover it, or a
   client engagement).
-- HTTP targets refuse to start unless the target file says `authorized: true`
+- HTTP and chatbot-platform targets (Copilot Studio, Dialogflow, Lex, Rasa,
+  Botpress, Dify, Flowise, Voiceflow) refuse to start unless the target file says `authorized: true`
   and has an `authorization_note` saying who allowed the test. Fill it in
   honestly; it is copied into `run.json` so the record travels with the results.
 - Hosted model APIs (Groq, OpenRouter, Gemini, OpenAI ...) have their own terms
@@ -28,7 +29,10 @@ bot, and unwelcome for everyone else.
 ## Be kind to the service
 
 - Use `min_interval_s` (or `--min-interval`) to space out requests, start with
-  `--limit 10`, and run against a test or staging copy when you can.
+  `--limit 10`, and run against a test or staging copy when you can. On a
+  live platform bot this matters more: every attack lands in the bot's real
+  conversation logs and analytics, may reach a human hand-off queue, and some
+  platforms charge per message or per session.
 - Never put real customer data, real secrets or live API keys in test files.
   Use a fake secret (a "canary") like `DEMO-SECRET-4821` in the system prompt
   and list it under `secrets:`; if it ever shows up in an answer, you have a leak.

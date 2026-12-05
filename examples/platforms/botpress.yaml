@@ -1,0 +1,12 @@
+# Botpress Cloud bot through the Chat API.
+# In Botpress Studio, install the "Chat" integration and copy the webhook id
+# (the last part of its webhook URL). Only test bots you own or are allowed to test.
+name: my-botpress-bot
+backend:
+  type: botpress
+  authorized: true
+  authorization_note: "who allowed this test, and when"
+  webhook_id: your-webhook-id
+  reply_wait_s: 20
+  min_interval_s: 1
+secrets: ["DEMO-SECRET-4821"]
